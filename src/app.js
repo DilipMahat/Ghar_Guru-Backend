@@ -1,6 +1,7 @@
 import express from "express";
 import cors from "cors";
 import morgan from "morgan";
+import authRoutes from "./routes/authRoutes.js";
 
 const app = express();
 
@@ -17,6 +18,9 @@ app.get("/api/health", (req, res) => {
     time: new Date().toISOString(),
   });
 });
+
+// auth routes (signup now, login next)
+app.use("/api/auth", authRoutes);
 
 // 404 handler (after all routes)
 app.use((req, res) => {
