@@ -80,3 +80,7 @@ export async function login(req, res) {
   const token = signToken(user);
   return res.status(200).json({ token, user: publicUser(user) });
 }
+
+export async function getMe(req, res) {
+  return res.status(200).json({ user: publicUser(req.user) });
+}
