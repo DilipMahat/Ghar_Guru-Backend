@@ -84,3 +84,40 @@ export async function login(req, res) {
 export async function getMe(req, res) {
   return res.status(200).json({ user: publicUser(req.user) });
 }
+
+export async function updateMe(req, res) {
+  const { name, phone, address } = req.body || {};
+  const updates = {};
+
+  if (name !== undefined) {
+    if (typeof name !== "string" || !name.trim()) {
+      return res.status(400).json({ message: "Name cannot be empty" });
+    }
+    updates.name = name.trim();
+  }
+
+  if (phone !== undefined) {
+    if (typeof phone !== "string") {
+      return res.status(400).json({ message: "Invalid phone" });
+    }
+    updates.phone = phone.trim();
+  }
+
+  if (address !== undefined) {
+    if (typeof address !== "string") {
+      return res.status(400).json({ message: "Invalid address" });
+    }
+    updates.address = address.trim();
+  }
+
+  if (Object.keys(updates).length === 0) {
+    return res.status(400).json({ message: "Nothing to update" });
+  }
+
+  const user = await User.findByIdAndUpdate(req.user._id, updates, {
+    new: true,
+    runValidators: true,
+  });
+
+  return res.status(200).json({ user: publicUser(user) });
+}
