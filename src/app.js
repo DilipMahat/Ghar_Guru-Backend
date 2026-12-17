@@ -2,6 +2,7 @@ import express from "express";
 import cors from "cors";
 import morgan from "morgan";
 import authRoutes from "./routes/authRoutes.js";
+import teacherRoutes from "./routes/teacherRoutes.js";
 
 const app = express();
 
@@ -19,8 +20,11 @@ app.get("/api/health", (req, res) => {
   });
 });
 
-// auth routes (signup now, login next)
+// auth routes
 app.use("/api/auth", authRoutes);
+
+// teacher routes
+app.use("/api/teachers", teacherRoutes);
 
 // 404 handler (after all routes)
 app.use((req, res) => {
