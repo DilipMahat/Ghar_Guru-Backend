@@ -1,5 +1,5 @@
 import bcrypt from "bcryptjs";
-import User from "../models/User.js";
+import User from "../../../Database/models/User.js";
 import { signToken } from "../utils/token.js";
 
 const publicUser = (u) => ({

@@ -1,5 +1,5 @@
 import jwt from "jsonwebtoken";
-import User from "../models/User.js";
+import User from "../../../Database/models/User.js";
 
 export async function protect(req, res, next) {
   const header = req.headers.authorization || "";

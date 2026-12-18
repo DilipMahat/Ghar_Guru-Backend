@@ -1,4 +1,4 @@
-import TutorProfile from "../models/TutorProfile.js";
+import TutorProfile from "../../../Database/models/TutorProfile.js";
 
 export async function getMyProfile(req, res) {
   const profile = await TutorProfile.findOne({ user: req.user._id });
