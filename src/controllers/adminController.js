@@ -1,6 +1,8 @@
 import TutorProfile from "../../../Database/models/TutorProfile.js";
+import User from "../../../Database/models/User.js";
 
 const VALID_STATUSES = ["pending", "approved", "rejected"];
+const VALID_ROLES = ["student", "teacher", "admin"];
 
 export async function listTeachers(req, res) {
   const { status } = req.query;
@@ -57,4 +59,57 @@ export async function setVerification(req, res) {
   await profile.save();
 
   res.json({ teacher: profile });
+}
+
+export async function listUsers(req, res) {
+  const { role } = req.query;
+
+  const filter = {};
+  if (role !== undefined) {
+    if (!VALID_ROLES.includes(role)) {
+      return res
+        .status(400)
+        .json({ message: "role must be student, teacher or admin" });
+    }
+    filter.role = role;
+  }
+
+  const users = await User.find(filter).sort({ createdAt: -1 });
+
+  res.json({ count: users.length, users });
+}
+
+export async function setSuspension(req, res) {
+  const { isSuspended } = req.body;
+
+  if (typeof isSuspended !== "boolean") {
+    return res
+      .status(400)
+      .json({ message: "isSuspended must be true or false" });
+  }
+
+  let user;
+  try {
+    user = await User.findById(req.params.id);
+  } catch (err) {
+    if (err.name === "CastError") {
+      return res.status(400).json({ message: "Invalid user id" });
+    }
+    throw err;
+  }
+
+  if (!user) {
+    return res.status(404).json({ message: "User not found" });
+  }
+
+  if (user.role === "admin") {
+    return res
+      .status(403)
+      .json({ message: "An admin account cannot be suspended" });
+  }
+
+  user.isSuspended = isSuspended;
+  await user.save();
+
+  res.json({ user });
 }
