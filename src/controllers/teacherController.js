@@ -9,7 +9,7 @@ export async function getMyProfile(req, res) {
 }
 
 export async function saveMyProfile(req, res) {
-  const { subjects, monthlyFee, area, bio, availability } = req.body || {};
+  const { subjects, monthlyFee, area, bio, availability, lat, lng } = req.body || {};
   const updates = {};
 
   if (subjects !== undefined) {
@@ -47,6 +47,16 @@ export async function saveMyProfile(req, res) {
     updates.availability = availability.map((a) => a.trim()).filter(Boolean);
   }
 
+  if (lat !== undefined || lng !== undefined) {
+    if (
+      typeof lat !== "number" || typeof lng !== "number" ||
+      lat < -90 || lat > 90 || lng < -180 || lng > 180
+    ) {
+      return res.status(400).json({ message: "lat and lng must both be valid numbers" });
+    }
+    updates.location = { type: "Point", coordinates: [lng, lat] };
+  }
+
   if (Object.keys(updates).length === 0) {
     return res.status(400).json({ message: "Nothing to update" });
   }
@@ -64,8 +74,13 @@ function escapeRegex(text) {
   return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
+function readNumber(value) {
+  if (typeof value !== "string" || value.trim() === "") return NaN;
+  return Number(value);
+}
+
 export async function listApprovedTeachers(req, res) {
-  const { subject, area } = req.query;
+  const { subject, area, lat, lng, maxKm } = req.query;
 
   const filter = { verifyStatus: "approved" };
 
@@ -74,6 +89,53 @@ export async function listApprovedTeachers(req, res) {
   }
   if (typeof area === "string" && area.trim() !== "") {
     filter.area = new RegExp(escapeRegex(area.trim()), "i");
+  }
+
+  // Nearest-first search when the student sends a location
+  if (lat !== undefined || lng !== undefined) {
+    const latNum = readNumber(lat);
+    const lngNum = readNumber(lng);
+
+    if (
+      !Number.isFinite(latNum) || !Number.isFinite(lngNum) ||
+      latNum < -90 || latNum > 90 || lngNum < -180 || lngNum > 180
+    ) {
+      return res.status(400).json({ message: "lat and lng must both be valid numbers" });
+    }
+
+    const geoStage = {
+      near: { type: "Point", coordinates: [lngNum, latNum] },
+      distanceField: "distanceMeters",
+      spherical: true,
+      key: "location",
+      query: filter,
+    };
+
+    if (maxKm !== undefined) {
+      const maxNum = readNumber(maxKm);
+      if (!Number.isFinite(maxNum) || maxNum <= 0) {
+        return res.status(400).json({ message: "maxKm must be a positive number" });
+      }
+      geoStage.maxDistance = maxNum * 1000;
+    }
+
+    const teachers = await TutorProfile.aggregate([
+      { $geoNear: geoStage },
+      {
+        $lookup: {
+          from: "users",
+          localField: "user",
+          foreignField: "_id",
+          pipeline: [{ $project: { name: 1 } }],
+          as: "user",
+        },
+      },
+      { $unwind: "$user" },
+      { $addFields: { distanceKm: { $round: [{ $divide: ["$distanceMeters", 1000] }, 1] } } },
+      { $project: { documents: 0, rejectReason: 0, distanceMeters: 0 } },
+    ]);
+
+    return res.status(200).json({ count: teachers.length, teachers });
   }
 
   const teachers = await TutorProfile.find(filter)
