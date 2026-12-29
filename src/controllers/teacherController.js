@@ -59,3 +59,27 @@ export async function saveMyProfile(req, res) {
 
   return res.status(200).json({ profile });
 }
+
+function escapeRegex(text) {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+export async function listApprovedTeachers(req, res) {
+  const { subject, area } = req.query;
+
+  const filter = { verifyStatus: "approved" };
+
+  if (typeof subject === "string" && subject.trim() !== "") {
+    filter.subjects = new RegExp(`^${escapeRegex(subject.trim())}$`, "i");
+  }
+  if (typeof area === "string" && area.trim() !== "") {
+    filter.area = new RegExp(escapeRegex(area.trim()), "i");
+  }
+
+  const teachers = await TutorProfile.find(filter)
+    .populate("user", "name")
+    .select("-documents -rejectReason")
+    .sort({ averageRating: -1, createdAt: -1 });
+
+  return res.status(200).json({ count: teachers.length, teachers });
+}
