@@ -4,6 +4,7 @@ import morgan from "morgan";
 import authRoutes from "./routes/authRoutes.js";
 import teacherRoutes from "./routes/teacherRoutes.js";
 import adminRoutes from "./routes/adminRoutes.js";
+import bookingRoutes from "./routes/bookingRoutes.js";
 
 const app = express();
 
@@ -29,6 +30,9 @@ app.use("/api/teachers", teacherRoutes);
 
 // admin routes
 app.use("/api/admin", adminRoutes);
+
+// booking routes
+app.use("/api/bookings", bookingRoutes);
 
 // 404 handler (after all routes)
 app.use((req, res) => {
