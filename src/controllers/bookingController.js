@@ -3,6 +3,7 @@ import Booking from "../../../Database/models/Booking.js";
 
 const OBJECT_ID = /^[0-9a-fA-F]{24}$/;
 const OPEN_STATUSES = ["pending", "accepted", "active"];
+const ALL_STATUSES = ["pending", "accepted", "declined", "cancelled", "active", "completed"];
 
 function normalize(text) {
   return text.trim().toLowerCase();
@@ -70,4 +71,27 @@ export async function createBooking(req, res) {
   });
 
   return res.status(201).json({ booking });
+}
+
+export async function listMyBookings(req, res) {
+  const { status } = req.query;
+
+  const isStudent = req.user.role === "student";
+  const filter = isStudent ? { student: req.user._id } : { teacher: req.user._id };
+
+  if (status !== undefined) {
+    if (typeof status !== "string" || !ALL_STATUSES.includes(status)) {
+      return res.status(400).json({ message: "Invalid status" });
+    }
+    filter.status = status;
+  }
+
+  // each person only sees the name of the other side
+  const otherSide = isStudent ? "teacher" : "student";
+
+  const bookings = await Booking.find(filter)
+    .populate(otherSide, "name")
+    .sort({ createdAt: -1 });
+
+  return res.status(200).json({ count: bookings.length, bookings });
 }
